@@ -1,40 +1,74 @@
 const API = window.PM_API_BASE_URL || "http://127.0.0.1:8000";
 const $ = id => document.getElementById(id);
 const pct = value => (value * 100).toFixed(1) + "%";
-async function request(path) {
-  const response = await fetch(API + path);
-  if (!response.ok) throw new Error("API request failed (" + response.status + ")");
-  return response.json();
+async function request(path, options = {}) {
+  const response = await fetch(API + path, {
+    ...options,
+    headers: { "Content-Type": "application/json", ...(options.headers || {}) }
+  });
+  if (!response.ok) {
+    let detail = "API request failed (" + response.status + ")";
+    try { detail = (await response.json()).detail || detail; } catch (_) {}
+    throw new Error(detail);
+  }
+  return response.status === 204 ? null : response.json();
 }
 function escapeHtml(value) {
   return String(value).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+}
+async function loadWorkOrders() {
+  const orders = await request("/api/maintenance");
+  $("workOrderRows").innerHTML = orders.length ? orders.map(order => {
+    const options = ["Open", "In Progress", "Completed"].map(status =>
+      "<option value='" + status + "'" + (order.status === status ? " selected" : "") + ">" + status + "</option>"
+    ).join("");
+    return "<tr><td>" + escapeHtml(order.asset_name) + "</td><td>" + escapeHtml(order.description) +
+      "</td><td>" + escapeHtml(order.priority) + "</td><td>" + escapeHtml(order.due_date) +
+      "</td><td><select id='status-" + order.id + "'>" + options + "</select></td><td><button class='save-status' data-id='" +
+      order.id + "'>Save</button></td></tr>";
+  }).join("") : "<tr><td colspan='6'>No maintenance work orders yet.</td></tr>";
+  document.querySelectorAll(".save-status").forEach(button => button.addEventListener("click", async () => {
+    const id = button.dataset.id;
+    const status = $("status-" + id).value;
+    $("workOrderMessage").textContent = "";
+    try {
+      await request("/api/maintenance/" + id + "/status", { method: "PATCH", body: JSON.stringify({ status }) });
+      $("workOrderMessage").textContent = "Work order #" + id + " updated.";
+      await loadDashboard();
+    } catch (error) {
+      $("workOrderMessage").textContent = error.message;
+    }
+  }));
 }
 async function loadDashboard() {
   $("error").textContent = "";
   try {
     const [summary, assets] = await Promise.all([request("/api/summary"), request("/api/assets")]);
-    const predictions = await Promise.all(assets.map(a => request("/api/assets/" + a.id + "/prediction")));
+    const predictions = await Promise.all(assets.map(asset => request("/api/assets/" + asset.id + "/prediction")));
     $("apiDot").style.background = "#39b879"; $("apiStatus").textContent = "API connected";
     $("totalAssets").textContent = summary.total_assets; $("operational").textContent = summary.operational;
     $("attention").textContent = summary.needs_attention; $("critical").textContent = summary.critical;
-    $("workOrders").textContent = "Open work orders: " + summary.open_work_orders;
-    $("assetRows").innerHTML = assets.map((a,i) => {
-      const p = predictions[i];
-      return "<tr><td><strong>" + escapeHtml(a.name) + "</strong></td><td>" + escapeHtml(a.location) +
-        "</td><td>" + a.temperature_c.toFixed(1) + " °C</td><td>" + a.vibration_mm_s.toFixed(1) +
-        " mm/s</td><td>" + pct(p.failure_probability) + "</td><td><span class='status " +
-        p.risk_level.toLowerCase() + "'>" + p.risk_level + "</span></td><td><button data-id='" + a.id +
-        "' class='details'>Recommendation</button></td></tr>";
+    $("workOrders").textContent = "Open work orders: " + summary.open_work_orders +
+      " · Completed: " + summary.completed_work_orders;
+    $("assetRows").innerHTML = assets.map((asset, index) => {
+      const prediction = predictions[index];
+      return "<tr><td><strong>" + escapeHtml(asset.name) + "</strong></td><td>" + escapeHtml(asset.location) +
+        "</td><td>" + asset.temperature_c.toFixed(1) + " °C</td><td>" + asset.vibration_mm_s.toFixed(1) +
+        " mm/s</td><td>" + pct(prediction.failure_probability) + "</td><td><span class='status " +
+        prediction.risk_level.toLowerCase() + "'>" + prediction.risk_level + "</span></td><td><button data-id='" +
+        asset.id + "' class='details'>Recommendation</button></td></tr>";
     }).join("");
-    document.querySelectorAll(".details").forEach(btn => btn.addEventListener("click", async () => {
-      const p = await request("/api/assets/" + btn.dataset.id + "/prediction");
-      window.alert(p.recommended_action + "\n\nDemo risk estimate: " + pct(p.failure_probability));
+    document.querySelectorAll(".details").forEach(button => button.addEventListener("click", async () => {
+      const prediction = await request("/api/assets/" + button.dataset.id + "/prediction");
+      window.alert(prediction.recommended_action + "\n\nDemo risk estimate: " + pct(prediction.failure_probability));
     }));
-    const counts = ["Low","Medium","High"].map(level => predictions.filter(p => p.risk_level === level).length);
-    $("riskBars").innerHTML = ["Low","Medium","High"].map((label,i) =>
+    const counts = ["Low", "Medium", "High"].map(level => predictions.filter(p => p.risk_level === level).length);
+    $("riskBars").innerHTML = ["Low", "Medium", "High"].map((label, index) =>
       "<div class='bar-row'><span>" + label + " risk</span><div class='bar'><span style='width:" +
-      (predictions.length ? counts[i]/predictions.length*100 : 0) + "%'></span></div><strong>" + counts[i] + "</strong></div>"
+      (predictions.length ? counts[index] / predictions.length * 100 : 0) + "%'></span></div><strong>" +
+      counts[index] + "</strong></div>"
     ).join("");
+    await loadWorkOrders();
   } catch (error) {
     $("apiDot").style.background = "#d45d5d"; $("apiStatus").textContent = "API unavailable";
     $("error").textContent = error.message + ". Start the FastAPI service and refresh.";
