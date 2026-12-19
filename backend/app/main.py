@@ -120,7 +120,7 @@ def create_maintenance(payload: MaintenanceCreate):
     with connect() as conn:
         cursor = conn.execute(
             "INSERT INTO maintenance (asset_id,description,priority,due_date) VALUES (?,?,?,?)",
-            (data["asset_id"], data["description"], data["priority"], data["due_date"]),
+            (data["asset_id"], data["description"], data["priority"], data["due_date"].isoformat()),
         )
         row = conn.execute(
             "SELECT * FROM maintenance WHERE id=?", (cursor.lastrowid,)
