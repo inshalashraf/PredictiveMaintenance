@@ -8,12 +8,31 @@ Base URL: http://127.0.0.1:8000. Interactive OpenAPI docs: /docs.
 | GET | /api/assets | List equipment |
 | POST | /api/assets | Register equipment |
 | GET | /api/assets/{id}/prediction | Estimate failure risk |
-| GET | /api/maintenance | List work orders |
+| GET | /api/maintenance | List work orders, including equipment name |
 | POST | /api/maintenance | Create a work order |
+| PATCH | /api/maintenance/{id}/status | Advance or reopen a work order |
 | GET | /api/summary | Dashboard KPI summary |
-| GET | /api/model/metrics | Model metadata and caveat |
+| GET | /api/model/metrics | Accuracy, precision, recall, F1 and confusion matrix |
 
-Example asset request:
+## Work-order lifecycle
+
+Allowed transitions:
+- Open → In Progress
+- Open → Completed
+- In Progress → Open
+- In Progress → Completed
+- Completed is terminal.
+
+Invalid transitions return HTTP 409; an unknown work-order ID returns HTTP 404.
+
+Example request:
+
+    PATCH /api/maintenance/12/status
+    Content-Type: application/json
+
+    {"status": "In Progress"}
+
+## Example asset request
 
     {
       "name": "Cooling Pump 07",
