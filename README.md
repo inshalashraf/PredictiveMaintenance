@@ -10,17 +10,11 @@ Monitor equipment health, risk probability, asset status and maintenance workloa
 
 ![Predictive Maintenance dashboard overview](screenshots/dashboard-overview.webp)
 
-### Maintenance Work Orders
+### Maintenance Work Orders and Risk Distribution
 
-Track equipment maintenance priorities, due dates and work-order status transitions.
+Track equipment maintenance priorities, due dates and work-order status transitions, alongside the distribution of equipment across predicted risk categories.
 
-![Maintenance work orders](screenshots/maintenance-work-orders.webp)
-
-### Risk Distribution
-
-Review the distribution of equipment across predicted risk categories.
-
-![Equipment risk distribution](screenshots/risk-distribution.webp)
+![Maintenance work orders and risk distribution](screenshots/maintenance-and-risk.webp)
 
 ## Components
 - `desktop/` — C# Windows Forms equipment console.
