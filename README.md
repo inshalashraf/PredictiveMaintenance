@@ -8,8 +8,6 @@ An industrial equipment monitoring and predictive-maintenance system combining a
 
 Monitor equipment health, risk probability, asset status and maintenance workload from the operations dashboard.
 
-![Predictive Maintenance dashboard overview](screenshots/dashboard-overview.webp)
-
 ### Maintenance Work Orders and Risk Distribution
 
 Track equipment maintenance priorities, due dates and work-order status transitions, alongside the distribution of equipment across predicted risk categories.
