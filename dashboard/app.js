@@ -24,21 +24,37 @@ async function loadWorkOrders() {
     ).join("");
     return "<tr><td>" + escapeHtml(order.asset_name) + "</td><td>" + escapeHtml(order.description) +
       "</td><td>" + escapeHtml(order.priority) + "</td><td>" + escapeHtml(order.due_date) +
-      "</td><td><select id='status-" + order.id + "'>" + options + "</select></td><td><button class='save-status' data-id='" +
-      order.id + "'>Save</button></td></tr>";
+      "</td><td><select id='status-" + order.id + "' data-current='" + escapeHtml(order.status) + "'>" + options +
+      "</select></td><td><button class='save-status' data-id='" + order.id + "' disabled>Save</button></td></tr>";
   }).join("") : "<tr><td colspan='6'>No maintenance work orders yet.</td></tr>";
-  document.querySelectorAll(".save-status").forEach(button => button.addEventListener("click", async () => {
+
+  document.querySelectorAll(".save-status").forEach(button => {
     const id = button.dataset.id;
-    const status = $("status-" + id).value;
-    $("workOrderMessage").textContent = "";
-    try {
-      await request("/api/maintenance/" + id + "/status", { method: "PATCH", body: JSON.stringify({ status }) });
-      $("workOrderMessage").textContent = "Work order #" + id + " updated.";
-      await loadDashboard();
-    } catch (error) {
-      $("workOrderMessage").textContent = error.message;
-    }
-  }));
+    const select = $("status-" + id);
+    const syncSaveState = () => {
+      button.disabled = select.value === select.dataset.current;
+    };
+    select.addEventListener("change", syncSaveState);
+    syncSaveState();
+
+    button.addEventListener("click", async () => {
+      const status = select.value;
+      if (status === select.dataset.current) return;
+      $("workOrderMessage").textContent = "";
+      button.disabled = true;
+      try {
+        const updated = await request("/api/maintenance/" + id + "/status", {
+          method: "PATCH", body: JSON.stringify({ status })
+        });
+        select.dataset.current = updated.status;
+        $("workOrderMessage").textContent = "Work order #" + id + " updated to " + updated.status + ".";
+        await loadDashboard();
+      } catch (error) {
+        $("workOrderMessage").textContent = error.message;
+        syncSaveState();
+      }
+    });
+  });
 }
 async function loadDashboard() {
   $("error").textContent = "";
