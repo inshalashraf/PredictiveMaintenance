@@ -2,6 +2,26 @@
 
 An industrial equipment monitoring and predictive-maintenance system combining a C#/.NET desktop client, Python analytics API, SQLite persistence and JavaScript operations dashboard.
 
+## Dashboard Preview
+
+### Operations Overview
+
+Monitor equipment health, risk probability, asset status and maintenance workload from the operations dashboard.
+
+![Predictive Maintenance dashboard overview](screenshots/dashboard-overview.webp)
+
+### Maintenance Work Orders
+
+Track equipment maintenance priorities, due dates and work-order status transitions.
+
+![Maintenance work orders](screenshots/maintenance-work-orders.webp)
+
+### Risk Distribution
+
+Review the distribution of equipment across predicted risk categories.
+
+![Equipment risk distribution](screenshots/risk-distribution.webp)
+
 ## Components
 - `desktop/` — C# Windows Forms equipment console.
 - `backend/` — FastAPI service, SQLite data layer, scikit-learn risk model and automated tests.
@@ -14,6 +34,7 @@ An industrial equipment monitoring and predictive-maintenance system combining a
 - Dashboard KPIs, risk distribution and work-order tracking.
 - Hold-out model evaluation: accuracy, precision, recall, F1 score and confusion matrix.
 - Automated Python API tests and Windows .NET build workflow.
+- Prevents submitting unchanged work-order statuses from the dashboard.
 
 ## Quick start
 
