@@ -1,3 +1,4 @@
+from datetime import date
 from typing import Literal
 from pydantic import BaseModel, Field
 
@@ -16,7 +17,7 @@ class MaintenanceCreate(BaseModel):
     asset_id: int = Field(gt=0)
     description: str = Field(min_length=3, max_length=500)
     priority: Literal["Low", "Medium", "High"]
-    due_date: str = Field(pattern=r"^\\d{4}-\\d{2}-\\d{2}$")
+    due_date: date
 
 
 class MaintenanceStatusUpdate(BaseModel):
